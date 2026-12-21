@@ -23,8 +23,8 @@ int main(void)
 
 static void move_disk(int peg[3][MAX_DISKS], int top[3], int from, int to, char names[3])
 {
-    int disk = peg[from][top[from]];
-    peg[to][++top[to]] = disk;
+    int disk = peg[from][--top[from]];
+    peg[to][top[to]++] = disk;
 
     printf("move disk %d from %c to %c\n", disk, names[from], names[to]);
 }
