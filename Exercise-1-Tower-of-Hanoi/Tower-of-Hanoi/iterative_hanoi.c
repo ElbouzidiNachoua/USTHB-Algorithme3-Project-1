@@ -7,6 +7,7 @@
 #ifndef TIME_LIMIT_SECONDS
 #define TIME_LIMIT_SECONDS 600.0
 #endif
+
 long long iterative_hanoi(int n, char names[3]);
 int read_number_of_disks(void);
 
@@ -149,6 +150,7 @@ int main(int argc, char *argv[])
     printf("\n");
     total_moves = iterative_hanoi(n, names);
     printf("\nTotal moves: %lld\n", total_moves);
+    system("pause");
     return 0;
 }
 
