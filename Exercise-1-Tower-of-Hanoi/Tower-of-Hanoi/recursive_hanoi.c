@@ -1,3 +1,4 @@
+
 #include <stdio.h>
 #include <stdlib.h>
 #include <time.h>
@@ -9,11 +10,8 @@
 #define TIME_LIMIT_SECONDS 600.0
 #endif
 
-/* Set to 1 to display the rods after every move.
-   Set to 0 to disable the visualization. */
 #define DISPLAY_RODS 1
 
-/* Function prototypes */
 long long recursive_hanoi(int n, char source,
                           char auxiliary, char destination);
 
@@ -24,7 +22,6 @@ void initialize_rods(int n);
 void move_disk(int disk, char source, char destination);
 void display_rods(void);
 
-/* Global variables */
 int print_moves_enabled = 1;
 int display_enabled = DISPLAY_RODS;
 
@@ -34,8 +31,6 @@ int rod_heights[3] = {0, 0, 0};
 clock_t program_start;
 long long recursive_call_counter = 0;
 
-
-/* Main function */
 int main(void)
 {
     int n;
@@ -68,14 +63,11 @@ int main(void)
     printf("\nTotal moves: %lld\n", total_moves);
     printf("Execution time: %.6f seconds\n", time_taken);
 
-    /* Automatically run performance evaluation */
     run_benchmark();
 
     return 0;
 }
 
-
-/* Initialize all disks on rod A */
 void initialize_rods(int n)
 {
     int i;
@@ -90,8 +82,6 @@ void initialize_rods(int n)
     }
 }
 
-
-/* Move one disk and update the rods */
 void move_disk(int disk, char source, char destination)
 {
     int src = source - 'A';
@@ -105,22 +95,15 @@ void move_disk(int disk, char source, char destination)
 
     if (display_enabled)
     {
-        /* Remove disk from source rod */
         rod_heights[src]--;
 
-        /* Place disk on destination rod */
         rods[dest][rod_heights[dest]] = disk;
         rod_heights[dest]++;
 
-        /* Display the new state */
         display_rods();
     }
 }
 
-
-/* Display the three rods and their disks */
-
-/* Display the three rods with proportional disk sizes */
 void display_rods(void)
 {
     int i, row, j;
@@ -138,7 +121,6 @@ void display_rods(void)
 
     printf("\n");
 
-    /* Display rods from top to bottom */
     for (row = max_height - 1; row >= 0; row--)
     {
         for (i = 0; i < 3; i++)
@@ -176,7 +158,6 @@ void display_rods(void)
         printf("\n");
     }
 
-    /* Display rod labels */
     printf("%*sA%*s   ", MAX_DISKS, "", MAX_DISKS, "");
     printf("%*sB%*s   ", MAX_DISKS, "", MAX_DISKS, "");
     printf("%*sC%*s\n", MAX_DISKS, "", MAX_DISKS, "");
@@ -184,9 +165,6 @@ void display_rods(void)
     printf("\n");
 }
 
-
-
-/* Recursive Tower of Hanoi algorithm */
 long long recursive_hanoi(int n, char source,
                           char auxiliary, char destination)
 {
@@ -199,7 +177,6 @@ long long recursive_hanoi(int n, char source,
         check_time_limit();
     }
 
-    /* Base case */
     if (n == 1)
     {
         move_disk(1, source, destination);
@@ -207,17 +184,14 @@ long long recursive_hanoi(int n, char source,
         return 1;
     }
 
-    /* Move n-1 disks from source to auxiliary */
     moves += recursive_hanoi(
         n - 1, source, destination, auxiliary
     );
 
-    /* Move the largest disk to destination */
     move_disk(n, source, destination);
 
     moves++;
 
-    /* Move n-1 disks from auxiliary to destination */
     moves += recursive_hanoi(
         n - 1, auxiliary, source, destination
     );
@@ -225,8 +199,6 @@ long long recursive_hanoi(int n, char source,
     return moves;
 }
 
-
-/* Check the 10-minute execution time limit */
 void check_time_limit(void)
 {
     double elapsed;
@@ -243,8 +215,6 @@ void check_time_limit(void)
     }
 }
 
-
-/* Performance evaluation for n = 3 to 11 */
 void run_benchmark(void)
 {
     int n;
@@ -256,7 +226,6 @@ void run_benchmark(void)
     clock_t start, end;
     double time_taken;
 
-    /* Disable printing and visualization during benchmarks */
     print_moves_enabled = 0;
     display_enabled = 0;
 
@@ -270,7 +239,6 @@ void run_benchmark(void)
     {
         moves = (1LL << n) - 1;
 
-        /* Repeat the algorithm to obtain measurable time */
         repeats = 20000000 / moves;
 
         start = clock();
@@ -295,8 +263,6 @@ void run_benchmark(void)
     printf("--------------------------------------------------\n");
 }
 
-
-/* Read and validate the number of disks */
 int read_number_of_disks(void)
 {
     char line[BUFFER_SIZE];
