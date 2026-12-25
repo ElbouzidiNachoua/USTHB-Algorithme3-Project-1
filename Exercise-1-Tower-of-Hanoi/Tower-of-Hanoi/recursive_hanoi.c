@@ -9,16 +9,11 @@
 #define TIME_LIMIT_MINUTES 10
 #define BENCH_MOVES        20000000L
 
-#ifdef _WIN32
-#define ARROW "->"
-#else
-#define ARROW "\xE2\x86\x92"
-#endif
 
 typedef struct
 {
     int n;
-    int peg[3][MAX_DISKS];
+    int T[3][MAX_DISKS];
     int top[3];
     long long moves;
 } Towers;
@@ -33,7 +28,7 @@ typedef void (*Solver)(Towers *, const Options *);
 
 static const char NAMES[3] = {'A', 'B', 'C'};
 
-static void check_time_limit(void);
+static void time_limit(void);
 static void init_towers(Towers *t, int n);
 static void print_chars(char c, int count);
 static void display_towers(const Towers *t);
@@ -103,7 +98,7 @@ int main(int argc, char *argv[])
     return EXIT_SUCCESS;
 }
 
-static void check_time_limit(void)
+static void time_limit(void)
 {
     double elapsed = (double)clock() / CLOCKS_PER_SEC;
 
@@ -126,7 +121,7 @@ static void init_towers(Towers *t, int n)
     t->top[2] = 0;
 
     for (i = 0; i < n; i++)
-        t->peg[0][i] = n - i;
+        t->T[0][i] = n - i;
 }
 
 static void print_chars(char c, int count)
@@ -145,7 +140,7 @@ static void display_towers(const Towers *t)
     {
         for (p = 0; p < 3; p++)
         {
-            int size = level < t->top[p] ? t->peg[p][level] : 0;
+            int size = level < t->top[p] ? t->T[p][level] : 0;
             int pad = size ? t->n - size : t->n - 1;
 
             print_chars(' ', pad);
@@ -182,20 +177,20 @@ static void display_towers(const Towers *t)
 static void move_disk(Towers *t, int from, int to, const Options *opt)
 {
     static unsigned long calls = 0;
-    int disk = t->peg[from][--t->top[from]];
+    int disk = t->T[from][--t->top[from]];
 
-    t->peg[to][t->top[to]++] = disk;
+    t->T[to][t->top[to]++] = disk;
     t->moves++;
 
     if (opt->print_moves)
-        printf("Move disk %d from %c " ARROW " %c\n",
+        printf("Move disk %d from %c to %c\n",
                disk, NAMES[from], NAMES[to]);
 
     if (opt->display)
         display_towers(t);
 
     if (++calls % 1024 == 0)
-        check_time_limit();
+        time_limit();
 }
 
 static void hanoi_recursive(Towers *t, int n, int from, int aux, int to, const Options *opt)
@@ -245,11 +240,11 @@ static double time_solver(Solver solve, int n)
     {
         init_towers(&t, n);
         solve(&t, &silent);
-        sink = t.peg[2][0];
+        sink = t.T[2][0];
     }
 
     (void)sink;
-    check_time_limit();
+    time_limit();
 
     return (double)(clock() - start) / CLOCKS_PER_SEC / repeats;
 }
