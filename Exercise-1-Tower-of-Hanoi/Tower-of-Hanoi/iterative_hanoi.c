@@ -11,7 +11,7 @@
 
 long long iterative_hanoi(int n, char names[3]);
 int read_number_of_disks(void);
-int read_yes_no(const char *prompt);
+int read_yes_no(const char *question);
 void run_benchmark(void);
 void check_time_limit(void);
 void print_chars(char c, int count);
@@ -19,7 +19,7 @@ void display_state(int n, int peg[3][MAX_DISKS], int top[3], char names[3]);
 void move_disk(int n, int peg[3][MAX_DISKS], int top[3], int from, int to, char names[3]);
 
 int verbose = 1;
-int display_on = 1;
+int display_on = 0;
 
 clock_t program_start;
 
@@ -105,6 +105,7 @@ int read_yes_no(const char *prompt)
     }
 }
 
+// visualizaion part
 void print_chars(char c, int count)
 {
     int i;
@@ -198,9 +199,11 @@ long long iterative_hanoi(int n, char names[3])
     {
         peg[0][top[0]++] = i;
     }
-
+    if (display_on)
+    {
+        display_state(n, peg, top, names);
+    }     
     step = (n % 2 == 1) ? 2 : 1;
-
     for (move = 1; move <= total; move++)
     {
         if (move % 1024 == 0)
@@ -243,6 +246,7 @@ long long iterative_hanoi(int n, char names[3])
     return total;
 }
 
+// execution time part
 void check_time_limit(void)
 {
     double elapsed;
