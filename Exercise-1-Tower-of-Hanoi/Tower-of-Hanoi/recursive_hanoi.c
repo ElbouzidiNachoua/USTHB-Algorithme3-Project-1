@@ -1,303 +1,275 @@
 
+#include <errno.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 #include <time.h>
 
-#define MAX_DISKS 30
-#define BUFFER_SIZE 100
+#define MAX_DISKS          30
+#define BUFFER_SIZE        100
+#define TIME_LIMIT_MINUTES 10
+#define BENCH_MOVES        20000000L
 
-#ifndef TIME_LIMIT_SECONDS
-#define TIME_LIMIT_SECONDS 600.0
+#ifdef _WIN32
+#define ARROW "->"
+#else
+#define ARROW "\xE2\x86\x92"
 #endif
 
-#define DISPLAY_RODS 1
-
-long long recursive_hanoi(int n, char source,
-                          char auxiliary, char destination);
-
-int read_number_of_disks(void);
-void run_benchmark(void);
-void check_time_limit(void);
-void initialize_rods(int n);
-void move_disk(int disk, char source, char destination);
-void display_rods(void);
-
-int print_moves_enabled = 1;
-int display_enabled = DISPLAY_RODS;
-
-int rods[3][MAX_DISKS];
-int rod_heights[3] = {0, 0, 0};
-
-clock_t program_start;
-long long recursive_call_counter = 0;
-
-int main(void)
-{
+typedef struct {
     int n;
-    long long total_moves;
+    int peg[3][MAX_DISKS];
+    int top[3];
+    long long moves;
+} Towers;
 
-    clock_t start, end;
-    double time_taken;
+typedef struct {
+    int print_moves;
+    int display;
+} Options;
 
-    program_start = clock();
+typedef void (*Solver)(Towers *, const Options *);
 
-    n = read_number_of_disks();
+static const char NAMES[3] = {'A', 'B', 'C'};
 
-    if (n == 0)
-    {
-        return 1;
+static void check_time_limit(void)
+{
+    double elapsed = (double)clock() / CLOCKS_PER_SEC;
+
+    if (elapsed > TIME_LIMIT_MINUTES * 60.0) {
+        printf("\nExecution time exceeded %d minutes. "
+               "Terminating process.\n", TIME_LIMIT_MINUTES);
+        exit(EXIT_FAILURE);
     }
-
-    initialize_rods(n);
-
-    printf("\nRecursive Tower of Hanoi\n\n");
-
-    start = clock();
-
-    total_moves = recursive_hanoi(n, 'A', 'B', 'C');
-
-    end = clock();
-
-    time_taken = (double)(end - start) / CLOCKS_PER_SEC;
-
-    printf("\nTotal moves: %lld\n", total_moves);
-    printf("Execution time: %.6f seconds\n", time_taken);
-
-    run_benchmark();
-
-    return 0;
 }
 
-void initialize_rods(int n)
+static void init_towers(Towers *t, int n)
 {
     int i;
 
-    rod_heights[0] = n;
-    rod_heights[1] = 0;
-    rod_heights[2] = 0;
+    t->n = n;
+    t->moves = 0;
+    t->top[0] = n;
+    t->top[1] = 0;
+    t->top[2] = 0;
 
     for (i = 0; i < n; i++)
-    {
-        rods[0][i] = n - i;
-    }
+        t->peg[0][i] = n - i;
 }
 
-void move_disk(int disk, char source, char destination)
+static void print_chars(char c, int count)
 {
-    int src = source - 'A';
-    int dest = destination - 'A';
-
-    if (print_moves_enabled)
-    {
-        printf("Move disk %d from %c to %c\n",
-               disk, source, destination);
-    }
-
-    if (display_enabled)
-    {
-        rod_heights[src]--;
-
-        rods[dest][rod_heights[dest]] = disk;
-        rod_heights[dest]++;
-
-        display_rods();
-    }
+    while (count-- > 0)
+        putchar(c);
 }
 
-void display_rods(void)
+static void display_towers(const Towers *t)
 {
-    int i, row, j;
-    int max_height = 0;
-    int disk;
-    int width = 2 * MAX_DISKS + 1;
+    int level, p;
 
-    for (i = 0; i < 3; i++)
-    {
-        if (rod_heights[i] > max_height)
-        {
-            max_height = rod_heights[i];
-        }
-    }
+    putchar('\n');
 
-    printf("\n");
+    for (level = t->n - 1; level >= 0; level--) {
+        for (p = 0; p < 3; p++) {
+            int size = level < t->top[p] ? t->peg[p][level] : 0;
+            int pad = size ? t->n - size : t->n - 1;
 
-    for (row = max_height - 1; row >= 0; row--)
-    {
-        for (i = 0; i < 3; i++)
-        {
-            if (row < rod_heights[i])
-            {
-                disk = rods[i][row];
-
-                int disk_width = 2 * disk + 1;
-                int padding = (width - disk_width) / 2;
-
-                for (j = 0; j < padding; j++)
-                    printf(" ");
-
-                for (j = 0; j < disk_width; j++)
-                    printf("=");
-
-                for (j = 0; j < padding; j++)
-                    printf(" ");
-            }
+            print_chars(' ', pad);
+            if (size)
+                print_chars('=', 2 * size - 1);
             else
-            {
-                for (j = 0; j < MAX_DISKS; j++)
-                    printf(" ");
-
-                printf("|");
-
-                for (j = 0; j < MAX_DISKS; j++)
-                    printf(" ");
-            }
-
-            printf("   ");
+                putchar('|');
+            print_chars(' ', pad + 3);
         }
-
-        printf("\n");
+        putchar('\n');
     }
 
-    printf("%*sA%*s   ", MAX_DISKS, "", MAX_DISKS, "");
-    printf("%*sB%*s   ", MAX_DISKS, "", MAX_DISKS, "");
-    printf("%*sC%*s\n", MAX_DISKS, "", MAX_DISKS, "");
+    for (p = 0; p < 3; p++) {
+        print_chars('-', 2 * t->n - 1);
+        print_chars(' ', 3);
+    }
+    putchar('\n');
 
-    printf("\n");
+    for (p = 0; p < 3; p++) {
+        print_chars(' ', t->n - 1);
+        putchar(NAMES[p]);
+        print_chars(' ', t->n - 1 + 3);
+    }
+    printf("\n\n");
 }
 
-long long recursive_hanoi(int n, char source,
-                          char auxiliary, char destination)
+static void move_disk(Towers *t, int from, int to, const Options *opt)
 {
-    long long moves = 0;
+    static unsigned long calls = 0;
+    int disk = t->peg[from][--t->top[from]];
 
-    recursive_call_counter++;
+    t->peg[to][t->top[to]++] = disk;
+    t->moves++;
 
-    if (recursive_call_counter % 1024 == 0)
-    {
+    if (opt->print_moves)
+        printf("Move disk %d from %c " ARROW " %c\n",
+               disk, NAMES[from], NAMES[to]);
+
+    if (opt->display)
+        display_towers(t);
+
+    if (++calls % 1024 == 0)
         check_time_limit();
-    }
-
-    if (n == 1)
-    {
-        move_disk(1, source, destination);
-
-        return 1;
-    }
-
-    moves += recursive_hanoi(
-        n - 1, source, destination, auxiliary
-    );
-
-    move_disk(n, source, destination);
-
-    moves++;
-
-    moves += recursive_hanoi(
-        n - 1, auxiliary, source, destination
-    );
-
-    return moves;
 }
 
-void check_time_limit(void)
+static void hanoi_recursive(Towers *t, int n, int from, int aux, int to,
+                            const Options *opt)
 {
-    double elapsed;
+    if (n == 0)
+        return;
 
-    elapsed = (double)(clock() - program_start)
-              / CLOCKS_PER_SEC;
-
-    if (elapsed > TIME_LIMIT_SECONDS)
-    {
-        printf("\nExecution time exceeded 10 minutes. "
-               "Terminating process.\n");
-
-        exit(1);
-    }
+    hanoi_recursive(t, n - 1, from, to, aux, opt);
+    move_disk(t, from, to, opt);
+    hanoi_recursive(t, n - 1, aux, from, to, opt);
 }
 
-void run_benchmark(void)
+static void solve_recursive(Towers *t, const Options *opt)
+{
+    hanoi_recursive(t, t->n, 0, 1, 2, opt);
+}
+
+static void demonstrate(const char *title, Solver solve, int n,
+                        const Options *opt)
+{
+    Towers t;
+    clock_t start;
+
+    init_towers(&t, n);
+    printf("\n=== %s solution ===\n\n", title);
+
+    if (opt->display)
+        display_towers(&t);
+
+    start = clock();
+    solve(&t, opt);
+
+    printf("\nTotal moves: %lld\n", t.moves);
+    printf("Execution time (including output): %.6f seconds\n",
+           (double)(clock() - start) / CLOCKS_PER_SEC);
+}
+
+static double time_solver(Solver solve, int n)
+{
+    const Options silent = {0, 0};
+    long repeats = BENCH_MOVES / ((1L << n) - 1);
+    long r;
+    volatile int sink = 0;
+    Towers t;
+    clock_t start = clock();
+
+    for (r = 0; r < repeats; r++) {
+        init_towers(&t, n);
+        solve(&t, &silent);
+        sink = t.peg[2][0];
+    }
+    (void)sink;
+    check_time_limit();
+
+    return (double)(clock() - start) / CLOCKS_PER_SEC / repeats;
+}
+
+static void run_benchmark(void)
 {
     int n;
 
-    long long moves;
-    long long repeats;
-    long long r;
-
-    clock_t start, end;
-    double time_taken;
-
-    print_moves_enabled = 0;
-    display_enabled = 0;
-
-    printf("\nRecursive Performance Evaluation\n\n");
-
-    printf("--------------------------------------------------\n");
-    printf("Disks     Moves       Execution Time (seconds)\n");
-    printf("--------------------------------------------------\n");
+    printf("\n=== Recursive performance (seconds per solve) ===\n\n");
+    printf("Disks  Moves   Time\n");
 
     for (n = 3; n <= 11; n++)
-    {
-        moves = (1LL << n) - 1;
-
-        repeats = 20000000 / moves;
-
-        start = clock();
-
-        for (r = 0; r < repeats; r++)
-        {
-            recursive_hanoi(n, 'A', 'B', 'C');
-        }
-
-        end = clock();
-
-        time_taken = (double)(end - start)
-                     / CLOCKS_PER_SEC
-                     / (double)repeats;
-
-        printf("%-10d %-12lld %.9f\n",
-               n, moves, time_taken);
-
-        check_time_limit();
-    }
-
-    printf("--------------------------------------------------\n");
+        printf("%-6d %-7ld %.9f\n", n, (1L << n) - 1,
+               time_solver(solve_recursive, n));
 }
 
-int read_number_of_disks(void)
+static int read_number_of_disks(void)
 {
     char line[BUFFER_SIZE];
-    int n = 0;
-    char extra;
-    int items_read;
 
-    while (1)
-    {
-        printf("Enter the number of disks: ");
+    for (;;) {
+        char *end;
+        long value;
 
-        if (fgets(line, sizeof(line), stdin) == NULL)
-        {
-            printf("\nNo input received.\n");
+        printf("Enter the number of disks (1-%d): ", MAX_DISKS);
+        fflush(stdout);
+
+        if (fgets(line, sizeof line, stdin) == NULL)
             return 0;
+
+        if (strchr(line, '\n') == NULL && !feof(stdin)) {
+            int c;
+
+            while ((c = getchar()) != '\n' && c != EOF)
+                ;
+            printf("Invalid input: line too long.\n");
+            continue;
         }
 
-        items_read = sscanf(line, "%d %c", &n, &extra);
+        errno = 0;
+        value = strtol(line, &end, 10);
 
-        if (items_read != 1)
-        {
-            printf("Invalid input: please type a whole number, e.g. 3.\n");
-        }
-        else if (n < 1)
-        {
-            printf("Invalid input: the number of disks must be positive.\n");
-        }
-        else if (n > MAX_DISKS)
-        {
-            printf("Invalid input: the maximum allowed is %d disks.\n",
-                   MAX_DISKS);
-        }
+        if (end != line)
+            end += strspn(end, " \t\r\n");
+
+        if (end == line || *end != '\0')
+            printf("Invalid input: please type a whole number.\n");
+        else if (errno == ERANGE || value < 1 || value > MAX_DISKS)
+            printf("Invalid input: out of range.\n");
         else
-        {
-            return n;
+            return (int)value;
+    }
+}
+
+int main(int argc, char *argv[])
+{
+    Options opt = {1, 0};
+    int i, n;
+    char answer[BUFFER_SIZE];
+
+    for (i = 1; i < argc; i++) {
+        if (strcmp(argv[i], "--display") == 0) {
+            opt.display = 1;
+        } else {
+            fprintf(stderr, "Usage: %s [--display]\n", argv[0]);
+            return EXIT_FAILURE;
         }
     }
+
+    do {
+        n = read_number_of_disks();
+
+        if (n == 0) {
+            printf("\nNo input received.\n");
+            return EXIT_FAILURE;
+        }
+
+        if (!opt.display) {
+            printf("Display the rods? (y/n): ");
+            fflush(stdout);
+
+            if (fgets(answer, sizeof answer, stdin) != NULL)
+                opt.display = (answer[0] == 'y' || answer[0] == 'Y');
+        }
+
+        demonstrate("Recursive", solve_recursive, n, &opt);
+
+        printf("\nDo you want to play again? (y/n): ");
+        fflush(stdout);
+
+        if (fgets(answer, sizeof answer, stdin) == NULL)
+            break;
+
+        opt.display = (argc > 1 && strcmp(argv[1], "--display") == 0)
+                      ? 1 : 0;
+
+    } while (answer[0] == 'y' || answer[0] == 'Y');
+
+    run_benchmark();
+
+    printf("\nThank you for playing!\n");
+
+    return EXIT_SUCCESS;
 }
