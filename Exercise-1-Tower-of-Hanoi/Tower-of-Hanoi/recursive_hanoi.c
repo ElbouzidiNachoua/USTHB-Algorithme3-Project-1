@@ -114,14 +114,14 @@ static void init_towers(Towers *t, int n)
 {
     int i;
 
-    t->n = n;
-    t->moves = 0;
-    t->top[0] = n;
-    t->top[1] = 0;
-    t->top[2] = 0;
+    (*t).n = n;
+    (*t).moves = 0;
+    (*t).top[0] = n;
+    (*t).top[1] = 0;
+    (*t).top[2] = 0;
 
     for (i = 0; i < n; i++)
-        t->T[0][i] = n - i;
+        (*t).T[0][i] = n - i;
 }
 
 static void print_chars(char c, int count)
