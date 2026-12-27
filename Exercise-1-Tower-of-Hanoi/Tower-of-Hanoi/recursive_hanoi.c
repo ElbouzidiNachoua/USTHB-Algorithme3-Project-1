@@ -126,8 +126,11 @@ static void init_towers(Towers *t, int n)
 
 static void print_chars(char c, int count)
 {
-    while (count-- > 0)
+    while (count > 0)
+    {
         putchar(c);
+        count = count - 1;
+    }
 }
 
 static void display_towers(const Towers *t)
